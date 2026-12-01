@@ -11,6 +11,12 @@ Research on wine quality suggests that physicochemical characteristics, includin
 
 This project investigates the relationship between physicochemical characteristics and wine quality using the UCI Wine Quality dataset. The analysis examines both red and white Portuguese Vinho Verde wines to identify potentially useful patterns and determine whether the relationships between chemical characteristics and quality differ across wine types.
 
+## Scientific Background and Motivation
+
+Wine quality is determined by the interaction of numerous physicochemical characteristics that influence the taste, aroma, and overall sensory experience of a wine. King, Dunn, and Heymann (2013) explain that alcohol concentration can influence the perception of bitterness, sweetness, sourness, and astringency, making it an important consideration in professional wine quality assessments. Alcohol content may therefore serve as a useful indicator of perceived quality, although higher alcohol concentrations do not necessarily produce better wines. Frost, Harbertson, and Heymann (2017) further demonstrate the complexity of these relationships through an experimental investigation of ethanol, acidity, and tannin concentrations in red wine. Their findings indicate that the sensory effects of individual chemical characteristics depend on the broader composition of the wine, providing a rationale for investigating whether the relationship between alcohol and quality differs between red and white wines.
+
+Volatile acidity is another particularly relevant characteristic from a production and quality-control perspective. The Australian Wine Research Institute identifies volatile acidity as an established indicator of wine spoilage, primarily because of the association between acetic acid and undesirable vinegar-like aromas. Excessive volatile acidity may consequently contribute to lower sensory quality ratings. From a business perspective, understanding these relationships could help wine producers identify potentially problematic production batches, improve quality-control procedures, and develop chemical benchmarks that complement professional sensory evaluations. The present analysis builds on this research by examining whether alcohol content and volatile acidity are associated with wine quality and whether these relationships vary according to wine type.
+
 ## 1.2 Research Questions
 
 The analysis addresses four primary research questions:
@@ -162,6 +168,24 @@ names(wine)
     ## [13] "wine_type"
 
 The combined Wine Quality dataset contains 6,497 observations and 13 variables, including 12 original characteristics and an additional categorical variable identifying wine type. Of the observations, 1,599 represent red wines and 4,898 represent white wines, meaning white wines account for approximately 75.4% of the dataset. The variables include 11 continuous physicochemical measurements, such as fixed acidity, volatile acidity, residual sugar, pH, sulphates, and alcohol content, as well as an integer-valued sensory quality rating. The descriptive statistics reveal considerable variation in the chemical composition of the wines. For example, alcohol content ranges from 8.0% to 14.9%, with a mean of approximately 10.49%, while volatile acidity ranges from 0.08 to 1.58, with a mean of approximately 0.34. Residual sugar also varies substantially, ranging from 0.6 to 65.8, suggesting considerable differences in sweetness-related chemical characteristics across samples. Wine quality ratings range from 3 to 9, with a mean of approximately 5.82 and a median of 6. The distribution is concentrated in the middle ratings, with 2,836 wines receiving a score of 6, 2,138 receiving a score of 5, and 1,079 receiving a score of 7. In contrast, only 5 wines received the highest observed rating of 9, and 30 received the lowest observed rating of 3. This concentration suggests that most wines in the dataset received moderate quality evaluations, while extremely high and low ratings were relatively uncommon. Overall, the dataset provides a useful foundation for investigating relationships between chemical characteristics and perceived wine quality. However, the uneven representation of red and white wines and the concentration of quality scores around 5 and 6 should be considered when interpreting subsequent visualizations and statistical analyses.
+
+| Variable | Measurement Scale | Explanation |
+|----|----|----|
+| Fixed acidity | Ratio | Continuous acid concentration with a meaningful zero. |
+| Volatile acidity | Ratio | Continuous concentration of volatile acids with a meaningful zero. |
+| Citric acid | Ratio | Continuous acid concentration with a meaningful zero. |
+| Residual sugar | Ratio | Continuous sugar concentration with a meaningful zero. |
+| Chlorides | Ratio | Continuous chloride concentration with a meaningful zero. |
+| Free sulfur dioxide | Ratio | Continuous sulfur dioxide concentration with a meaningful zero. |
+| Total sulfur dioxide | Ratio | Continuous total sulfur dioxide concentration with a meaningful zero. |
+| Density | Ratio | Continuous mass per unit volume with a meaningful zero. |
+| pH | Interval | Logarithmic measure of acidity without a meaningful absolute zero. |
+| Sulphates | Ratio | Continuous sulphate concentration with a meaningful zero. |
+| Alcohol | Ratio | Percentage of alcohol by volume with a meaningful zero. |
+| Quality | Ordinal | Ordered sensory ratings for which equal differences in perceived quality cannot be assumed. |
+| Wine type | Nominal | Categorizes observations as red or white without an inherent ranking. |
+
+The dataset contains variables measured on nominal, ordinal, interval, and ratio scales. Most physicochemical characteristics are measured on ratio scales because they represent continuous physical quantities with meaningful zero values. The pH variable is classified as interval because it is measured on a logarithmic scale, with equal numerical differences representing equal changes in logarithmic hydrogen ion activity. Wine type is nominal because red and white wines represent distinct categories without an inherent ranking. Wine quality is ordinal because higher numerical ratings indicate greater perceived quality, but the difference between consecutive ratings is not necessarily equivalent. Although quality is treated as an approximately continuous numerical response in the linear regression models to facilitate interpretation, its ordinal nature motivates the use of nonparametric methods in other parts of the analysis and represents a limitation of the regression approach.
 
 # 3. Data Preparation
 
@@ -451,6 +475,109 @@ car::ncvTest(model_alcohol)
 
 The simple linear regression analysis provides strong statistical evidence of a positive association between alcohol content and wine quality, supporting the first research hypothesis. The estimated regression coefficient for alcohol is 0.3253 (SE = 0.0081, t = 39.97, p \< 2.2 × 10⁻¹⁶), indicating that each one-percentage-point increase in alcohol content is associated with an average increase of approximately 0.325 points in predicted wine quality rating. The 95% confidence interval for this coefficient (0.3094, 0.3413) excludes zero, further supporting the statistical significance of this relationship. The overall regression model is highly significant, F(1, 6495) = 1598, p \< 2.2 × 10⁻¹⁶, allowing us to reject the null hypothesis that alcohol content has no linear association with quality. However, the model’s R² value of 0.1974 indicates that alcohol content explains only approximately 19.7% of the observed variation in wine quality, leaving more than 80% unexplained by this predictor alone. This distinction is important because, although alcohol is statistically significant, its predictive ability remains limited when considered independently. These findings reinforce the patterns observed in the exploratory boxplots and scatterplots, where higher-rated wines generally exhibited higher alcohol concentrations but considerable overlap existed between quality categories. From a wine production perspective, alcohol content emerges as a meaningful indicator associated with perceived quality, but the findings do not establish that increasing alcohol concentration would directly improve sensory evaluations. Other physicochemical characteristics, production practices, and sensory factors likely contribute to the remaining variation in quality.
 
+### Robustness Check: Heteroskedasticity-Robust Standard Errors
+
+The diagnostic plots and non-constant variance test indicated a statistically significant violation of the constant variance assumption (χ² = 22.682, p = 1.911 × 10⁻⁶). Consequently, the conventional ordinary least squares standard errors may not accurately represent the uncertainty associated with the estimated regression coefficients. To investigate whether heteroskedasticity affects the conclusion concerning alcohol content and wine quality, the original regression model is reassessed using HC3 heteroskedasticity-robust standard errors. The conventional and robust estimates are compared to determine whether the statistical significance and interpretation of the relationship remain consistent.
+
+``` r
+model_alcohol <- lm(quality ~ alcohol, data = wine)
+
+# Conventional regression results
+summary(model_alcohol)
+```
+
+    ## 
+    ## Call:
+    ## lm(formula = quality ~ alcohol, data = wine)
+    ## 
+    ## Residuals:
+    ##     Min      1Q  Median      3Q     Max 
+    ## -3.5042 -0.4957 -0.0488  0.5043  3.2115 
+    ## 
+    ## Coefficients:
+    ##             Estimate Std. Error t value Pr(>|t|)    
+    ## (Intercept) 2.405269   0.085941   27.99   <2e-16 ***
+    ## alcohol     0.325312   0.008139   39.97   <2e-16 ***
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+    ## 
+    ## Residual standard error: 0.7824 on 6495 degrees of freedom
+    ## Multiple R-squared:  0.1974, Adjusted R-squared:  0.1973 
+    ## F-statistic:  1598 on 1 and 6495 DF,  p-value: < 2.2e-16
+
+``` r
+# HC3 heteroskedasticity-robust standard errors
+robust_alcohol <- coeftest(
+  model_alcohol,
+  vcov. = vcovHC(model_alcohol, type = "HC3")
+)
+
+robust_alcohol
+```
+
+    ## 
+    ## t test of coefficients:
+    ## 
+    ##              Estimate Std. Error t value  Pr(>|t|)    
+    ## (Intercept) 2.4052686  0.0878728  27.372 < 2.2e-16 ***
+    ## alcohol     0.3253120  0.0083995  38.730 < 2.2e-16 ***
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+``` r
+# Robust 95% confidence intervals
+coefci(
+  model_alcohol,
+  vcov. = vcovHC(model_alcohol, type = "HC3"),
+  level = 0.95
+)
+```
+
+    ##                 2.5 %    97.5 %
+    ## (Intercept) 2.2330090 2.5775282
+    ## alcohol     0.3088462 0.3417779
+
+``` r
+ordinary_alcohol <- coef(summary(model_alcohol))
+
+alcohol_comparison <- data.frame(
+  Term = rownames(ordinary_alcohol),
+  Estimate = ordinary_alcohol[, 1],
+  Conventional_SE = ordinary_alcohol[, 2],
+  Robust_SE = robust_alcohol[, 2],
+  Conventional_p = ordinary_alcohol[, 4],
+  Robust_p = robust_alcohol[, 4]
+)
+
+alcohol_comparison$Conventional_p <- format.pval(
+  alcohol_comparison$Conventional_p,
+  digits = 3,
+  eps = 2.2e-16
+)
+
+alcohol_comparison$Robust_p <- format.pval(
+  alcohol_comparison$Robust_p,
+  digits = 3,
+  eps = 2.2e-16
+)
+
+knitr::kable(
+  alcohol_comparison,
+  digits = 6,
+  row.names = FALSE,
+  caption = "Comparison of Conventional and HC3 Robust Regression Results"
+)
+```
+
+| Term        | Estimate | Conventional_SE | Robust_SE | Conventional_p | Robust_p |
+|:------------|---------:|----------------:|----------:|:---------------|:---------|
+| (Intercept) | 2.405269 |        0.085941 |  0.087873 | \<2e-16        | \<2e-16  |
+| alcohol     | 0.325312 |        0.008139 |  0.008400 | \<2e-16        | \<2e-16  |
+
+Comparison of Conventional and HC3 Robust Regression Results
+
+The application of HC3 heteroskedasticity-robust standard errors demonstrates that the original conclusion regarding the relationship between alcohol content and wine quality is not substantially affected by the violation of the constant variance assumption. As expected, the estimated regression coefficient for alcohol remains unchanged at 0.325312, indicating that each additional percentage point of alcohol content is associated with an average increase of approximately 0.325 points in predicted wine quality. However, the robust standard error increased slightly from 0.008139 to 0.008400, representing an increase of approximately 3.2%. This suggests that the conventional regression model slightly underestimated the uncertainty associated with the alcohol coefficient. Consequently, the t-statistic decreased from 39.97 to 38.73, but the relationship remained highly statistically significant (p \< 2.2 × 10⁻¹⁶). Furthermore, the robust 95% confidence interval of (0.3088, 0.3418) remains entirely positive and is only marginally wider than the conventional confidence interval, providing strong evidence that the positive association is robust to heteroskedasticity. Therefore, the null hypothesis is still rejected, and the original conclusion that alcohol content is positively associated with wine quality remains supported. Nevertheless, the model’s R² of 0.1974 indicates that alcohol content alone explains approximately 19.74% of the observed variation in wine quality. From a business perspective, these findings strengthen the evidence that alcohol content is a useful quality-control indicator, although it should be evaluated alongside other physicochemical characteristics and sensory assessments rather than used as an independent predictor of overall quality.
+
 ## 5.2 Hypothesis 2: Volatile Acidity and Wine Quality
 
 H₀: There is no monotonic association between volatile acidity and wine quality. H₁: There is a monotonic association between volatile acidity and wine quality.
@@ -638,6 +765,133 @@ car::ncvTest(model_interaction)
 
 The multiple linear regression analysis with an interaction term provides statistically significant evidence that the relationship between alcohol content and wine quality differs between red and white wines, supporting the fourth research hypothesis. In the interaction model, the estimated alcohol coefficient for red wines is 0.3608 (p \< 2.2 × 10⁻¹⁶), indicating that a one-percentage-point increase in alcohol content is associated with an average increase of approximately 0.361 quality points among red wines. The interaction coefficient for alcohol and white wine is −0.0474 (SE = 0.0203, t = −2.329, p = 0.0199), indicating that the estimated alcohol-quality slope is approximately 0.047 points smaller for white wines than for red wines. Consequently, the estimated alcohol coefficient for white wines is approximately 0.3135, compared with 0.3608 for red wines. The nested-model comparison confirms that including the interaction term produces a statistically significant improvement in model fit, F(1, 6493) = 5.422, p = 0.0199, allowing us to reject the null hypothesis that the alcohol-quality slopes are identical across wine types. However, the interaction effect is relatively small, suggesting that the practical difference between the two relationships may be limited despite its statistical significance. The interaction model has an R² of 0.2090, meaning that alcohol content, wine type, and their interaction collectively explain approximately 20.9% of the variation in quality ratings. This represents only a modest improvement over the simple alcohol regression model (R² = 0.1974), and the interaction itself contributes only a very small improvement over the additive model. These findings are consistent with the exploratory scatterplot, where both wine types exhibited positive relationships between alcohol and quality, but the fitted regression line for red wines was slightly steeper. From a production perspective, the results suggest that alcohol-related quality patterns may differ somewhat by wine type, although the small interaction effect and substantial unexplained variation caution against using alcohol content as a standalone predictor of sensory quality.
 
+### Robustness Check: Alcohol and Wine Type Interaction
+
+Although the conventional interaction model identified a statistically significant difference in the relationship between alcohol content and wine quality across wine types (p = 0.0199), its diagnostic results indicated a significant violation of the constant variance assumption (χ² = 43.421, p = 4.415 × 10⁻¹¹). Because the original interaction test was relatively close to the conventional significance threshold of 0.05, it is particularly important to determine whether this finding is sensitive to heteroskedasticity. HC3 robust standard errors are therefore used to reassess the interaction coefficient and determine whether the evidence continues to support different alcohol-quality relationships for red and white wines.
+
+``` r
+# Model without an interaction
+model_no_interaction <- lm(
+  quality ~ alcohol + wine_type,
+  data = wine
+)
+
+# Model with an interaction
+model_interaction <- lm(
+  quality ~ alcohol * wine_type,
+  data = wine
+)
+
+# Conventional regression results
+summary(model_interaction)
+```
+
+    ## 
+    ## Call:
+    ## lm(formula = quality ~ alcohol * wine_type, data = wine)
+    ## 
+    ## Residuals:
+    ##     Min      1Q  Median      3Q     Max 
+    ## -3.5317 -0.4973 -0.0302  0.5027  3.1579 
+    ## 
+    ## Coefficients:
+    ##                        Estimate Std. Error t value Pr(>|t|)    
+    ## (Intercept)             1.87497    0.19105   9.814  < 2e-16 ***
+    ## alcohol                 0.36084    0.01824  19.788  < 2e-16 ***
+    ## wine_typeWhite          0.70703    0.21359   3.310 0.000937 ***
+    ## alcohol:wine_typeWhite -0.04737    0.02034  -2.329 0.019913 *  
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+    ## 
+    ## Residual standard error: 0.7768 on 6493 degrees of freedom
+    ## Multiple R-squared:  0.209,  Adjusted R-squared:  0.2087 
+    ## F-statistic:   572 on 3 and 6493 DF,  p-value: < 2.2e-16
+
+``` r
+# HC3 robust regression results
+robust_interaction <- coeftest(
+  model_interaction,
+  vcov. = vcovHC(model_interaction, type = "HC3")
+)
+
+robust_interaction
+```
+
+    ## 
+    ## t test of coefficients:
+    ## 
+    ##                         Estimate Std. Error t value  Pr(>|t|)    
+    ## (Intercept)             1.874975   0.185454 10.1102 < 2.2e-16 ***
+    ## alcohol                 0.360842   0.018086 19.9519 < 2.2e-16 ***
+    ## wine_typeWhite          0.707035   0.210214  3.3634 0.0007743 ***
+    ## alcohol:wine_typeWhite -0.047372   0.020389 -2.3234 0.0201861 *  
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+``` r
+# Robust 95% confidence intervals
+coefci(
+  model_interaction,
+  vcov. = vcovHC(model_interaction, type = "HC3"),
+  level = 0.95
+)
+```
+
+    ##                              2.5 %       97.5 %
+    ## (Intercept)             1.51142320  2.238526578
+    ## alcohol                 0.32538801  0.396295518
+    ## wine_typeWhite          0.29494567  1.119123354
+    ## alcohol:wine_typeWhite -0.08734144 -0.007403491
+
+``` r
+ordinary_interaction <- coef(summary(model_interaction))
+
+interaction_comparison <- data.frame(
+  Term = rownames(ordinary_interaction),
+  Estimate = ordinary_interaction[, 1],
+  Conventional_SE = ordinary_interaction[, 2],
+  Robust_SE = robust_interaction[, 2],
+  Conventional_p = ordinary_interaction[, 4],
+  Robust_p = robust_interaction[, 4]
+)
+
+knitr::kable(
+  interaction_comparison,
+  digits = 6,
+  caption = "Conventional and HC3 Robust Interaction Model Results"
+)
+```
+
+|  | Term | Estimate | Conventional_SE | Robust_SE | Conventional_p | Robust_p |
+|:---|:---|---:|---:|---:|---:|---:|
+| (Intercept) | (Intercept) | 1.874975 | 0.191054 | 0.185454 | 0.000000 | 0.000000 |
+| alcohol | alcohol | 0.360842 | 0.018235 | 0.018086 | 0.000000 | 0.000000 |
+| wine_typeWhite | wine_typeWhite | 0.707035 | 0.213588 | 0.210214 | 0.000937 | 0.000774 |
+| alcohol:wine_typeWhite | alcohol:wine_typeWhite | -0.047372 | 0.020344 | 0.020389 | 0.019913 | 0.020186 |
+
+Conventional and HC3 Robust Interaction Model Results
+
+``` r
+waldtest(
+  model_no_interaction,
+  model_interaction,
+  vcov = function(x) vcovHC(x, type = "HC3"),
+  test = "F"
+)
+```
+
+    ## Wald test
+    ## 
+    ## Model 1: quality ~ alcohol + wine_type
+    ## Model 2: quality ~ alcohol * wine_type
+    ##   Res.Df Df      F  Pr(>F)  
+    ## 1   6494                    
+    ## 2   6493  1 5.3984 0.02019 *
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+The application of HC3 heteroskedasticity-robust standard errors demonstrates that the original conclusion regarding the interaction between alcohol content and wine type remains statistically supported after accounting for the violation of the constant variance assumption. The estimated interaction coefficient remains unchanged at −0.047372, indicating that the positive relationship between alcohol content and wine quality is slightly weaker for white wines than for red wines. Specifically, each additional percentage point of alcohol content is associated with an average increase of approximately 0.361 points in predicted quality for red wines, compared to 0.313 points for white wines. After applying robust standard errors, the standard error of the interaction coefficient increased only marginally from 0.020344 to 0.020389, while the corresponding p-value increased from 0.019913 to 0.020186. Although this adjustment slightly reduces the statistical significance of the interaction, the result remains significant at the 5% significance level. Furthermore, the robust 95% confidence interval of (−0.08734, −0.00740) excludes zero, providing additional evidence that the relationship between alcohol content and wine quality differs by wine type. The heteroskedasticity-robust Wald test further supports this conclusion (F(1, 6493) = 5.3984, p = 0.02019), demonstrating that including the interaction term provides a statistically significant improvement over the additive model even after accounting for unequal residual variance. Therefore, the null hypothesis is still rejected, and the original conclusion remains supported. However, the relatively small interaction coefficient and the model’s R² of 0.209 suggest that the practical magnitude of this difference is limited. From a business perspective, these findings support further investigation into wine-type-specific quality-control strategies, although the modest difference in slopes does not independently justify substantially different production practices. Overall, the robustness analysis indicates that heteroskedasticity does not materially alter the original statistical conclusions, strengthening confidence in the observed relationships while acknowledging that departures from residual normality and other model limitations remain relevant.
+
 ## 5.5 Model Assumptions and Limitations
 
 ``` r
@@ -682,9 +936,124 @@ sum(cooks_d > 4 / nrow(wine))
 
     ## [1] 308
 
-The regression diagnostic analyses identify several important limitations that should be considered when interpreting the statistical findings. First, the residuals-versus-fitted plots show distinct diagonal bands, reflecting the discrete nature of the wine quality variable, which takes integer values rather than measurements on a continuous scale. Although the residuals are generally centered near zero, the banded structure and variation in their spread suggest that the assumptions underlying ordinary least squares regression are not perfectly satisfied. The Q-Q plots show noticeable departures from the theoretical normal distribution, particularly toward the tails, indicating that residual normality is imperfect. More importantly, the scale-location plots and formal non-constant variance tests provide strong evidence of heteroskedasticity. For the simple alcohol regression, the non-constant variance score test produced χ²(1) = 22.68, p = 1.91 × 10⁻⁶, while the interaction model produced χ²(1) = 43.42, p = 4.41 × 10⁻¹¹. Both tests reject the null hypothesis of constant residual variance, suggesting that the variability of quality ratings changes across fitted values. This is further supported by the grouped residual standard deviations in the interaction model, which range from approximately 0.685 to 0.833 across four fitted-value groups. These violations do not automatically invalidate the estimated regression coefficients, but they can affect conventional standard errors, confidence intervals, and hypothesis tests, meaning that the reported regression p-values should be interpreted cautiously. The influence diagnostics also identify potentially influential observations. Using the conventional Cook’s distance screening threshold of 4/n, approximately 308 observations exceed the cutoff. However, this threshold is relatively sensitive in a large dataset, and exceeding it does not automatically justify removing an observation. The maximum Cook’s distance is approximately 0.0251, suggesting that the influence of individual observations should be evaluated in context rather than assuming that the regression is dominated by a single extreme case. Additional limitations arise from the observational nature of the dataset, the unequal sample sizes between red and white wines, and the fact that quality ratings are ordinal sensory evaluations rather than continuous measurements. Furthermore, the regression models explain only approximately 20% of the variation in wine quality, indicating that many potentially important determinants remain unaccounted for. Future analyses could address these limitations through heteroskedasticity-robust standard errors, ordinal regression models, and multivariable approaches incorporating additional physicochemical characteristics. Overall, the diagnostic results suggest that the observed associations are informative but should not be interpreted as precise causal relationships or definitive predictions of wine quality.
+The regression diagnostic analyses identify several important limitations that should be considered when interpreting the statistical findings. First, the residuals-versus-fitted plots show distinct diagonal bands, reflecting the discrete nature of the wine quality variable, which takes integer values rather than measurements on a continuous scale. Although the residuals are generally centered near zero, the banded structure and variation in their spread suggest that the assumptions underlying ordinary least squares regression are not perfectly satisfied. The Q-Q plots show noticeable departures from the theoretical normal distribution, particularly toward the tails, indicating that residual normality is imperfect. More importantly, the scale-location plots and formal non-constant variance tests provide strong evidence of heteroskedasticity. For the simple alcohol regression, the non-constant variance score test produced χ²(1) = 22.68, p = 1.91 × 10⁻⁶, while the interaction model produced χ²(1) = 43.42, p = 4.41 × 10⁻¹¹. Both tests reject the null hypothesis of constant residual variance, suggesting that the variability of quality ratings changes across fitted values. This is further supported by the grouped residual standard deviations in the interaction model, which range from approximately 0.685 to 0.833 across four fitted-value groups. These violations do not automatically invalidate the estimated regression coefficients, but they can affect conventional standard errors, confidence intervals, and hypothesis tests, meaning that the reported regression p-values should be interpreted cautiously. The influence diagnostics also identify potentially influential observations. Using the conventional Cook’s distance screening threshold of 4/n, approximately 308 observations exceed the cutoff. However, this threshold is relatively sensitive in a large dataset, and exceeding it does not automatically justify removing an observation. The maximum Cook’s distance is approximately 0.0251, suggesting that the influence of individual observations should be evaluated in context rather than assuming that the regression is dominated by a single extreme case. Additional limitations arise from the observational nature of the dataset, the unequal sample sizes between red and white wines, and the fact that quality ratings are ordinal sensory evaluations rather than continuous measurements. Furthermore, the regression models explain only approximately 20% of the variation in wine quality, indicating that many potentially important determinants remain unaccounted for. Overall, the diagnostic results suggest that the observed associations are informative but should not be interpreted as precise causal relationships or definitive predictions of wine quality.
 
 All four hypothesis tests produced statistically significant results at the 5% significance level. Alcohol content is positively associated with wine quality, volatile acidity is negatively associated with quality, white wines tend to receive slightly higher ratings than red wines, and the alcohol-quality association is somewhat stronger among red wines. However, the effect sizes, relatively low explanatory power of the regression models, and violations of regression assumptions indicate that these relationships should be interpreted as associations rather than causal effects.
+
+### Bootstrap Sensitivity Analysis
+
+The diagnostic Q-Q plots also indicate departures from residual normality, particularly in the tails of the distribution. These departures may partly reflect the discrete and ordinal nature of the wine quality response variable. Given the large sample size, regression coefficient estimates may nevertheless support approximately normal large-sample inference under appropriate conditions. To further investigate the stability of the regression findings without relying on normally distributed residuals, a nonparametric pairs bootstrap is conducted using 2,000 resamples. Bootstrap confidence intervals are calculated for the alcohol coefficient and the alcohol-by-wine-type interaction coefficient and compared with the original regression conclusions.
+
+``` r
+set.seed(123)
+
+B <- 2000
+
+bootstrap_alcohol <- numeric(B)
+bootstrap_interaction <- numeric(B)
+
+for (i in seq_len(B)) {
+
+  # Resample observations with replacement
+  sample_indices <- sample(
+    seq_len(nrow(wine)),
+    size = nrow(wine),
+    replace = TRUE
+  )
+
+  bootstrap_data <- wine[sample_indices, ]
+
+  # Refit the simple regression model
+  boot_alcohol_model <- lm(
+    quality ~ alcohol,
+    data = bootstrap_data
+  )
+
+  # Refit the interaction model
+  boot_interaction_model <- lm(
+    quality ~ alcohol * wine_type,
+    data = bootstrap_data
+  )
+
+  # Store coefficients
+  bootstrap_alcohol[i] <-
+    coef(boot_alcohol_model)["alcohol"]
+
+  bootstrap_interaction[i] <-
+    coef(boot_interaction_model)["alcohol:wine_typeWhite"]
+}
+
+# Bootstrap 95% confidence intervals
+bootstrap_results <- data.frame(
+  Term = c("Alcohol", "Alcohol x White Wine"),
+  Estimate = c(
+    coef(model_alcohol)["alcohol"],
+    coef(model_interaction)["alcohol:wine_typeWhite"]
+  ),
+  Lower_95_CI = c(
+    quantile(bootstrap_alcohol, 0.025),
+    quantile(bootstrap_interaction, 0.025)
+  ),
+  Upper_95_CI = c(
+    quantile(bootstrap_alcohol, 0.975),
+    quantile(bootstrap_interaction, 0.975)
+  )
+)
+
+knitr::kable(
+  bootstrap_results,
+  digits = 5,
+  caption = "Bootstrap Confidence Intervals Based on 2,000 Resamples"
+)
+```
+
+|                        | Term                 | Estimate | Lower_95_CI | Upper_95_CI |
+|:-----------------------|:---------------------|---------:|------------:|------------:|
+| alcohol                | Alcohol              |  0.32531 |     0.30840 |     0.34243 |
+| alcohol:wine_typeWhite | Alcohol x White Wine | -0.04737 |    -0.08659 |    -0.00653 |
+
+Bootstrap Confidence Intervals Based on 2,000 Resamples
+
+``` r
+par(mfrow = c(1, 2))
+
+hist(
+  bootstrap_alcohol,
+  breaks = 30,
+  col = "steelblue",
+  main = "Bootstrap: Alcohol Coefficient",
+  xlab = "Estimated Alcohol Coefficient"
+)
+
+abline(
+  v = coef(model_alcohol)["alcohol"],
+  col = "black",
+  lwd = 2
+)
+
+hist(
+  bootstrap_interaction,
+  breaks = 30,
+  col = "lightblue",
+  main = "Bootstrap: Interaction Coefficient",
+  xlab = "Estimated Interaction Coefficient"
+)
+
+abline(
+  v = 0,
+  col = "red",
+  lwd = 2,
+  lty = 2
+)
+```
+
+![](README_files/figure-gfm/bootstrap-plots-1.png)<!-- -->
+
+``` r
+par(mfrow = c(1, 1))
+```
+
+To investigate whether departures from residual normality and heteroskedasticity materially affect the original regression conclusions, a bootstrap sensitivity analysis was conducted using 2,000 resamples. Unlike conventional regression confidence intervals, the bootstrap percentile method estimates the sampling distributions of the regression coefficients empirically rather than relying on normally distributed residuals. The estimated alcohol coefficient of 0.32531 produced a bootstrap 95% confidence interval of (0.30840, 0.34243), which is entirely positive and closely resembles both the conventional and HC3 robust confidence intervals. The corresponding bootstrap histogram exhibits an approximately symmetric, bell-shaped distribution centered near the original coefficient estimate, suggesting that the estimated positive relationship between alcohol content and wine quality is stable across repeated resampling. Similarly, the estimated interaction coefficient of −0.04737 produced a bootstrap 95% confidence interval of (−0.08659, −0.00653). Although the upper confidence limit is relatively close to zero, the interval remains entirely negative, providing further evidence that the positive relationship between alcohol content and wine quality is slightly stronger for red wines than for white wines. The bootstrap distribution of the interaction coefficient is also approximately symmetric, with the substantial majority of estimates falling below zero. Importantly, the agreement between the conventional regression results, HC3 robust standard errors, and bootstrap confidence intervals indicates that the identified assumption violations do not materially alter the original hypothesis-testing conclusions. Both relationships remain statistically supported at the 5% significance level, although the evidence for the interaction is comparatively weaker and its practical magnitude remains modest. While the bootstrap analysis does not eliminate the underlying assumption violations or improve the explanatory power of the models, it strengthens confidence in the stability of the estimated relationships. Therefore, the original findings remain supported across multiple inferential approaches, although the observational nature of the dataset, the ordinal measurement scale of wine quality, and the limited explanatory power of the models warrant caution when translating these findings into production decisions.
 
 # 6. Key Findings and Business Implications
 
@@ -695,6 +1064,8 @@ The exploratory data analysis and statistical hypothesis testing reveal several 
 Alcohol content emerged as the strongest positive correlate of wine quality among the physicochemical variables examined. The simple linear regression analysis identified a statistically significant positive relationship between alcohol content and quality (β = 0.3253, p \< 2.2 × 10⁻¹⁶), indicating that a one-percentage-point increase in alcohol concentration is associated with an average increase of approximately 0.325 points in predicted quality rating. However, the model’s R² of 0.1974 indicates that alcohol content alone explains only approximately 19.7% of the variation in wine quality. This finding is consistent with the exploratory boxplots, which showed that wines receiving higher quality ratings generally had higher median alcohol concentrations, particularly among wines rated 7 and 8. Nevertheless, the substantial overlap between quality categories demonstrates that alcohol concentration is not a sufficient predictor of quality on its own.
 
 Business Implication: For wine producers, alcohol content may serve as a useful indicator when evaluating production outcomes and identifying characteristics associated with higher-rated wines. Monitoring alcohol concentrations alongside sensory evaluations could help producers better understand which production batches tend to receive more favorable quality assessments. However, the findings do not imply that increasing alcohol content will necessarily improve wine quality. Because alcohol explains less than one-fifth of the observed variation in quality, producers should evaluate it alongside other chemical and sensory characteristics rather than treating it as an independent measure of product quality.
+
+The robustness analysis further strengthens the evidence supporting alcohol content as a useful indicator of wine quality. After accounting for heteroskedasticity using HC3 robust standard errors, the estimated alcohol coefficient remained unchanged at 0.32531 and continued to be highly statistically significant. Additionally, the bootstrap 95% confidence interval of (0.30840, 0.34243) closely aligned with both the conventional and robust regression confidence intervals. The consistency of these results across three statistical approaches demonstrates that the positive association between alcohol content and wine quality is not substantially affected by the identified regression assumption violations. From a business perspective, this strengthens the justification for incorporating alcohol measurements into routine quality-control procedures. However, given that alcohol content alone explains approximately 19.74% of the variation in wine quality, producers should continue to evaluate alcohol alongside other chemical characteristics and sensory assessments rather than treating it as a definitive measure of quality.
 
 ### Finding 2: Higher Volatile Acidity Is Associated with Lower Wine Quality
 
@@ -714,7 +1085,11 @@ The interaction regression analysis revealed that wine type has a statistically 
 
 Business Implication: The significant interaction suggests that wine producers may benefit from investigating wine-type-specific relationships between alcohol content and sensory quality. Rather than assuming that alcohol concentration has an identical association with quality across all wines, producers could analyze red and white wines separately to identify potentially different production patterns. However, because the estimated difference in slopes is small and the model has limited explanatory power, the results do not justify fundamentally different alcohol targets for red and white wines. Instead, they support further investigation into whether wine-type-specific quality monitoring or predictive models offer meaningful improvements over a combined approach.
 
+The additional robustness checks also support the conclusion that the relationship between alcohol content and wine quality differs slightly between red and white wines. After applying HC3 robust standard errors, the interaction term remained statistically significant (p = 0.02019), with only a marginal change from the original p-value of 0.01991. Furthermore, the bootstrap 95% confidence interval of (−0.08659, −0.00653) excluded zero, providing additional support for the stability of the interaction effect. These findings suggest that developing wine-type-specific quality benchmarks may be more informative than applying identical evaluation criteria to red and white wines. Nevertheless, the relatively small difference between the estimated slopes of red and white wines indicates that the practical importance of this interaction should not be overstated. Producers should investigate whether these differences translate into meaningful improvements in sensory quality before implementing separate production strategies.
+
 Overall, the four findings suggest that physicochemical measurements can provide useful information about wine quality, but their value lies primarily in supporting broader quality assessment rather than independently determining production decisions. Alcohol content and volatile acidity appear particularly relevant for monitoring quality-related patterns, while differences between red and white wines suggest that some relationships should be evaluated separately. For wine producers, the most promising application of these findings would be to combine routine chemical measurements with sensory evaluation data to identify recurring characteristics of higher-rated wines and guide further investigation into potential quality improvements.
+
+\##Robustness of Statistical Findings \| Finding \| Conventional Results \| HC3 Robust Results \| Bootstrap 95% CI \| Final Conclusion \| \|—\|—\|—\|—\|—\| \| Alcohol and quality \| Coefficient = 0.32531; p \< 2.2e-16 \| p \< 2.2e-16 \| (0.30840, 0.34243) \| Positive association remains significant \| \| Alcohol × wine type \| Coefficient = -0.04737; p = 0.01991 \| p = 0.02019 \| (-0.08659, -0.00653) \| Interaction remains significant \| The consistency of the findings across conventional regression inference, heteroskedasticity-robust inference, and bootstrap sensitivity analysis increases confidence in the reliability of the statistical conclusions. Although the original regression models exhibited violations of constant residual variance and residual normality, neither violation appears to materially change the conclusions regarding the alcohol coefficient or the interaction between alcohol content and wine type. This distinction is important from a business perspective because it demonstrates that the identified relationships are not simply artifacts of the conventional regression assumptions. However, statistical robustness should not be confused with predictive accuracy, practical significance, or evidence of causation.
 
 # 7. Limitations
 
@@ -724,9 +1099,11 @@ First, the dataset is observational, meaning that the identified relationships r
 
 Second, the regression models have limited explanatory power. The simple alcohol regression explains approximately 19.7% of the variation in wine quality, while the interaction model explains approximately 20.9%. This means that nearly 80% of the variation remains unexplained by these models. Although the relationships are statistically significant, their relatively low R² values indicate that alcohol content and wine type alone cannot reliably predict individual wine quality ratings. More comprehensive models incorporating additional physicochemical measurements and production-related variables would likely be necessary to improve predictive performance.
 
-Third, the regression diagnostic analyses identified violations of several model assumptions. The non-constant variance score tests were statistically significant for both the simple alcohol regression (χ² = 22.68, p = 1.91 × 10⁻⁶) and the interaction model (χ² = 43.42, p = 4.41 × 10⁻¹¹), providing evidence of heteroskedasticity. Additionally, the Q-Q plots showed departures from residual normality, while the residuals-versus-fitted plots displayed distinct diagonal patterns associated with the discrete nature of the quality ratings. These issues suggest that conventional regression standard errors and significance tests may not be fully reliable. Although the large sample size provides substantial statistical power, it does not eliminate these concerns. Future analyses should consider heteroskedasticity-robust standard errors or alternative modeling approaches better suited to ordinal quality ratings.
+Third, both the simple linear regression model and the interaction model exhibited violations of the constant variance assumption, as demonstrated by statistically significant non-constant variance tests and patterns observed in the residual diagnostic plots. Additionally, the Q-Q plots indicated departures from residual normality, which may be partially attributable to the discrete and ordinal nature of wine quality ratings. These violations initially raised concerns regarding the reliability of conventional standard errors, confidence intervals, and hypothesis tests. To investigate their consequences, HC3 heteroskedasticity-robust standard errors and a bootstrap sensitivity analysis based on 2,000 resamples were implemented. The results demonstrated that both the positive association between alcohol content and wine quality and the interaction between alcohol content and wine type remained statistically significant across all three inferential approaches. The relatively small differences between conventional, robust, and bootstrap confidence intervals suggest that the identified assumption violations have a limited impact on the primary statistical conclusions. Nevertheless, these alternative methods do not eliminate heteroskedasticity, correct potential model misspecification, or improve the underlying predictive performance of the regression models. Their reliability also depends on the independence of observations and the appropriateness of the resampling procedure. Consequently, although the statistical findings appear robust, the underlying model limitations remain relevant when interpreting and applying the results.
 
 Fourth, the dataset contains substantially more white wines (4,898) than red wines (1,599), which may influence pooled analyses and comparisons between wine types. Because white wines represent approximately 75.4% of the observations, patterns identified across the combined dataset may be more strongly influenced by the characteristics of white wines. Additionally, the quality ratings are concentrated around 5 and 6, with relatively few observations receiving extremely high or low scores. This imbalance limits the ability to investigate characteristics associated with exceptional wines and may reduce the generalizability of findings to the highest and lowest quality categories.
+
+Another important limitation concerns the distinction between statistical significance and practical significance. The relatively large sample size of 6,497 observations increases the statistical power of the analysis, making it possible to detect relationships that may have limited practical importance. For example, although the interaction between alcohol content and wine type remained statistically significant after both robust and bootstrap analyses, the estimated difference in slopes was only approximately 0.047 quality points per additional percentage point of alcohol content. Furthermore, the simple regression model explained approximately 19.74% of the variation in wine quality, while the interaction model explained approximately 20.90%. These relatively modest R-squared values indicate that a substantial proportion of variation in sensory quality remains unexplained. Therefore, even though the statistical relationships are supported across multiple inferential methods, their practical usefulness should be evaluated through additional predictive modeling, independent validation, and controlled production experiments before substantial changes to wine production practices are recommended.
 
 Finally, the dataset is limited in its ability to capture the full complexity of sensory quality. Wine quality ratings are subjective evaluations that may be influenced by individual tasting preferences and evaluation procedures. The dataset also focuses on Portuguese Vinho Verde wines, meaning that the findings may not generalize to wines produced in other regions, using different grape varieties, or following different production methods. Furthermore, the available measurements do not provide sufficient information about potentially important factors such as fermentation conditions, aging practices, or consumer preferences. These limitations suggest that the findings are most appropriately interpreted as evidence of relationships within the sampled wines rather than universal principles governing wine quality.
 
@@ -734,12 +1111,18 @@ Despite these limitations, the analysis provides a useful foundation for identif
 
 # 8. Overall Conclusion
 
-This exploratory data analysis investigated how physicochemical characteristics relate to wine quality and whether these relationships differ between red and white wines. Across the 6,497 observations, alcohol content emerged as the strongest positive correlate of quality among the measured chemical characteristics (r = 0.444), while density (r = −0.306) and volatile acidity (r = −0.266) demonstrated some of the strongest negative linear associations. The simple linear regression confirmed a statistically significant positive relationship between alcohol and quality (β = 0.3253, p \< 2.2 × 10⁻¹⁶), while the Spearman correlation analysis identified a significant negative relationship between volatile acidity and quality (ρ = −0.2578, p \< 2.2 × 10⁻¹⁶). The analysis also revealed differences between wine types. Although red and white wines shared a median quality rating of 6, white wines had a slightly higher mean rating, and the Wilcoxon test confirmed a statistically significant difference in their quality distributions. Additionally, volatile acidity exhibited a stronger negative correlation with quality among red wines, while the interaction regression demonstrated that the positive relationship between alcohol content and quality was slightly stronger for red wines than for white wines. Together, these findings indicate that alcohol content and volatile acidity are particularly informative quality indicators, while also demonstrating that some relationships vary depending on wine type.
+The exploratory data analysis and statistical hypothesis testing conducted in this project identified several important relationships between the physicochemical characteristics of wine and its sensory quality ratings. Among the characteristics investigated, alcohol content and volatile acidity emerged as particularly informative indicators of wine quality. Alcohol content demonstrated a statistically significant positive relationship with quality, while volatile acidity exhibited a statistically significant negative association, suggesting that wines with higher alcohol content and lower volatile acidity generally received more favorable sensory evaluations. The analysis also revealed meaningful differences between red and white wines. Although both wine types shared the same median quality rating, white wines received slightly higher average quality scores, and the Wilcoxon rank-sum test confirmed a statistically significant difference in their quality distributions. Additionally, volatile acidity exhibited a stronger negative correlation with quality among red wines, while the interaction regression demonstrated that the positive relationship between alcohol content and wine quality was slightly stronger for red wines than for white wines. Importantly, additional robustness analyses using HC3 heteroskedasticity-robust standard errors and bootstrap confidence intervals based on 2,000 resamples demonstrated that both the alcohol coefficient and the interaction coefficient remained statistically significant despite the identified violations of regression assumptions. The consistency of these findings across multiple inferential approaches strengthens confidence in the original statistical conclusions and demonstrates that the observed relationships are not substantially affected by the identified heteroskedasticity and departures from residual normality.
 
-From a practical perspective, the most useful finding for wine producers is that routine chemical measurements, particularly alcohol content and volatile acidity, may help identify production batches associated with higher or lower sensory evaluations. The results also suggest that analyzing red and white wines separately may provide more meaningful quality benchmarks than relying entirely on combined measurements. However, the relatively low explanatory power of the regression models and the identified assumption violations demonstrate that these characteristics cannot independently determine wine quality or justify direct production changes. Future research should expand the analysis to include additional physicochemical predictors, investigate potential nonlinear relationships, and compare predictive approaches such as multiple regression, ordinal regression, and machine learning models. Heteroskedasticity-robust inference would also strengthen the reliability of the regression findings. Most importantly, controlled production experiments could investigate whether modifying specific chemical characteristics produces measurable improvements in sensory quality. Ultimately, the findings demonstrate the value of using data-driven analysis to support wine quality assessment while emphasizing that chemical measurements should complement, rather than replace, sensory evaluations and broader production expertise.
+From a practical perspective, the most useful finding for wine producers is that routine chemical measurements, particularly alcohol content and volatile acidity, may help identify production batches associated with higher or lower sensory evaluations. The results also suggest that analyzing red and white wines separately may provide more meaningful quality benchmarks than relying entirely on combined measurements. However, the relatively modest explanatory power of the regression models, the small magnitude of the interaction effect, and the observational nature of the dataset demonstrate that these characteristics cannot independently determine wine quality or justify direct production changes. Although the robustness analyses strengthen the reliability of the statistical inference, they do not improve the predictive performance of the models or establish causal relationships. Future research should expand the analysis to include additional physicochemical predictors, investigate potential nonlinear relationships, and compare alternative modeling approaches, including multiple regression and ordinal regression, which may better reflect the measurement scale of wine quality. Evaluating predictive performance using independent validation data would also help determine whether the identified relationships are generalizable and practically useful. Most importantly, controlled production experiments could investigate whether modifying specific chemical characteristics produces measurable improvements in sensory quality. Ultimately, the findings demonstrate the value of using data-driven analysis to support wine quality assessment while emphasizing that chemical measurements should complement, rather than replace, sensory evaluation and winemaking expertise.
 
 # Bibliography
+
+Australian Wine Research Institute. (n.d.). Volatile acidity.https://www.awri.com.au/wp-content/uploads/2018/03/s1982.pdf?
 
 Cortez, P., Cerdeira, A., Almeida, F., Matos, T., & Reis, J. (2009). Modeling wine preferences by data mining from physicochemical properties. Decision Support Systems, 47(4), 547–553. <https://doi.org/10.1016/j.dss.2009.05.016>
 
 Cortez, P., Cerdeira, A., Almeida, F., Matos, T., & Reis, J. (2009). Wine Quality \[Dataset\]. UCI Machine Learning Repository. <https://doi.org/10.24432/C56S3T>
+
+Frost, S. C., Harbertson, J. F., & Heymann, H. (2017). A full factorial study on the effect of tannins, acidity, and ethanol on the temporal perception of taste and mouthfeel in red wine. Food Quality and Preference, 62, 1–7. <https://doi.org/10.1016/j.foodqual.2017.05.010>
+
+King, E. S., Dunn, R. L., & Heymann, H. (2013). The influence of alcohol on the sensory perception of red wines. Food Quality and Preference, 28(1), 235–243. <https://doi.org/10.1016/j.foodqual.2012.08.013>
